@@ -40,7 +40,7 @@ Se o PostgreSQL estiver em outra instância, permita a conexão na porta do banc
 
 ## Autenticação administrativa (opcional)
 
-O ensaio do painel público dispensa autenticação. A imagem define `NODE_ENV=production`; com `AUTH_ENABLED=true`, `AUTH_ORIGIN` precisa ser uma origem `https://` e o cookie de sessão recebe `Secure`. Com `http://IP:3000`, o servidor não inicia. Para medir rotas autenticadas, coloque um ingresso HTTPS na frente do container e use a origem dele.
+O ensaio do painel público dispensa autenticação. A imagem define `NODE_ENV=production`; com `AUTH_ENABLED=true`, `AUTH_ORIGIN` precisa ser uma origem `https://` e o cookie de sessão recebe `Secure`. Com `http://IP`, o servidor não inicia. Para medir rotas autenticadas, coloque um ingresso HTTPS na frente do container e use a origem dele.
 
 As credenciais de manutenção ficam em outro arquivo, por exemplo `~/evasao-mt-manutencao.env`, com `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `APP_MIGRATION_USER` e `APP_MIGRATION_PASSWORD`. Não o use no container do servidor. A imagem traz as migrações e os comandos compilados:
 
@@ -55,15 +55,15 @@ Entre os dois comandos, aplique `backend/sql/permissoes-app.sql` com `psql` a pa
 
 ## Iniciar e verificar
 
-Defina o endereço IPv4 **privado da interface da EC2** para publicar a porta. No grupo de segurança, permita TCP 3000 a partir do grupo de segurança da máquina geradora de carga na VPC. Para uma conferência apenas na própria instância, use `IP_APP=127.0.0.1`.
+Defina o endereço IPv4 **privado da interface da EC2** para publicar a porta. A aplicação é publicada na porta 80 da EC2; dentro do container, o Fastify continua na 3000. No grupo de segurança, permita TCP 80 a partir do grupo de segurança da máquina geradora de carga na VPC. Para uma conferência apenas na própria instância, use `IP_APP=127.0.0.1`.
 
 ```sh
 IP_APP=10.0.1.25  # substitua pelo IP privado da instância
 docker run -d --name evasao-mt --restart unless-stopped \
   --env-file "$HOME/evasao-mt.env" \
-  -p "${IP_APP}:3000:3000" evasao-mt:ensaio-01
-curl -fsS "http://${IP_APP}:3000/health"
-curl -fsS "http://${IP_APP}:3000/api/v1/filtros"
+  -p "${IP_APP}:80:3000" evasao-mt:ensaio-01
+curl -fsS "http://${IP_APP}/health"
+curl -fsS "http://${IP_APP}/api/v1/filtros"
 docker logs --tail 30 evasao-mt
 ```
 
